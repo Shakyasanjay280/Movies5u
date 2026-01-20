@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Movies5U - Universe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+        :root { --primary: #e50914; --bg: #000; --glass: rgba(10, 10, 10, 0.95); }
+        body { background: var(--bg); color: #fff; font-family: 'Outfit', sans-serif; overflow-x: hidden; padding-bottom: 90px; -webkit-tap-highlight-color: transparent; }
+
+        /* 🎬 Splash */
+        #splash { position: fixed; inset: 0; background: #000; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 0.5s; }
+        .logo-anim { font-size: 45px; font-weight: 900; color: var(--primary); letter-spacing: -2px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 50% { transform: scale(1.05); text-shadow: 0 0 20px rgba(229, 9, 20, 0.5); } }
+
+        /* 🔒 System Screens (Update/Maint) */
+        .sys-screen { position: fixed; inset: 0; background: #000; z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+        
+        /* 🖼️ Custom Popup */
+        #customPopup { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 6000; display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(5px); }
+        .popup-content { background: #111; padding: 10px; border-radius: 20px; border: 1px solid #333; max-width: 350px; width: 100%; position: relative; animation: popUp 0.4s ease-out; }
+        @keyframes popUp { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* 📢 Live Notification */
+        #liveToast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: rgba(20,20,20,0.95); border: 1px solid #333; padding: 15px; border-radius: 12px; z-index: 7000; display: flex; align-items: center; gap: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        #liveToast.show { top: 20px; }
+
+        /* UI Elements */
+        .hero { height: 50vh; position: relative; overflow: hidden; mask-image: linear-gradient(to bottom, black 80%, transparent 100%); }
+        .slide { position: absolute; inset: 0; opacity: 0; transition: 1s; background-size: cover; background-position: center; }
+        .slide.active { opacity: 1; transform: scale(1.02); }
+        
+        #mainGrid, #listGrid, #histGrid { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); padding: 15px; }
+        @media (min-width: 600px) { #mainGrid, #listGrid, #histGrid { grid-template-columns: repeat(5, 1fr); } }
+
+        .movie-card { aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; position: relative; background: #111; cursor: pointer; transition: 0.2s; }
+        .movie-card:active { transform: scale(0.96); }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: var(--glass); backdrop-filter: blur(20px); border-top: 1px solid #222; display: flex; justify-content: space-around; padding: 12px 0; z-index: 5000; padding-bottom: 20px; }
+        .nav-item { color: #666; font-size: 9px; font-weight: 700; text-transform: uppercase; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .nav-item.active { color: var(--primary); }
+
+        .glass-modal { background: rgba(0,0,0,0.96); backdrop-filter: blur(30px); }
+    </style>
+</head>
+<body>
+
+    <script>const CURRENT_VERSION = "1.0";</script>
+
+    <div id="splash"><h1 class="logo-anim">M5U</h1><p class="text-gray-500 text-[9px] font-bold uppercase tracking-[6px] mt-2">Universe</p></div>
+
+    <div id="maintScreen" class="sys-screen">
+        <i class="fa fa-ban text-6xl text-red-600 mb-6"></i>
+        <h1 class="text-3xl font-black italic">MAINTENANCE</h1>
+        <p class="text-gray-400 text-xs mt-2 font-bold uppercase tracking-widest">App is temporarily locked by Admin.</p>
+    </div>
+    <div id="updateScreen" class="sys-screen">
+        <i class="fa fa-rocket text-6xl text-blue-500 mb-6 animate-bounce"></i>
+        <h1 class="text-3xl font-black italic">UPDATE REQUIRED</h1>
+        <p class="text-gray-400 text-xs mt-2 font-bold uppercase tracking-widest mb-6">New version available with better features.</p>
+        <a id="updateBtn" href="#" class="bg-blue-600 px-8 py-3 rounded-full font-bold uppercase shadow-lg shadow-blue-600/40">Update Now</a>
+    </div>
+
+    <div id="customPopup">
+        <div class="popup-content">
+            <button onclick="closePopup()" class="absolute top-2 right-2 bg-black/50 text-white w-6 h-6 rounded-full text-xs">&times;</button>
+            <img id="popImg" src="" class="w-full rounded-lg mb-4 object-cover">
+            <a id="popLink" href="#" target="_blank" class="block w-full bg-red-600 text-center py-3 rounded-lg font-bold uppercase text-xs">Open Link</a>
+        </div>
+    </div>
+
+    <div id="liveToast">
+        <div class="bg-red-600/20 p-3 rounded-full text-red-600"><i class="fa fa-bell"></i></div>
+        <div>
+            <h4 class="text-[10px] font-black uppercase text-red-600 mb-1">Admin Alert</h4>
+            <p id="notifMsg" class="text-xs font-bold text-gray-200">Welcome to Movies5U Universe!</p>
+        </div>
+    </div>
+
+    <nav class="fixed top-0 w-full z-40 bg-gradient-to-b from-black to-transparent p-4 flex justify-between items-center">
+        <h1 class="text-2xl font-black italic text-red-600 tracking-tighter">MOVIES5U</h1>
+        <div class="flex gap-4">
+            <i class="fa fa-search text-xl drop-shadow-md" onclick="openM('searchM')"></i>
+            <div onclick="switchPage('profile')" class="w-7 h-7 bg-red-600 rounded-full flex items-center justify-center font-bold text-xs border border-white cursor-pointer">U</div>
+        </div>
+    </nav>
+
+    <div id="page-home" class="page-sec">
+        <div id="heroBox" class="hero mb-4"></div>
+        
+        <div class="flex gap-3 overflow-x-auto px-4 mb-6 no-scrollbar pb-2">
+            <button onclick="filterCat('All')" class="bg-red-600 text-white px-5 py-2 rounded-full text-[10px] font-black uppercase whitespace-nowrap shadow-lg shadow-red-600/40">All</button>
+            <button onclick="filterCat('South Hindi')" class="bg-[#1a1a1a] border border-white/10 px-5 py-2 rounded-full text-[10px] font-black uppercase whitespace-nowrap">South</button>
+            <button onclick="filterCat('Web Series')" class="bg-[#1a1a1a] border border-white/10 px-5 py-2 rounded-full text-[10px] font-black uppercase whitespace-nowrap">Series</button>
+            <button onclick="filterCat('Hollywood')" class="bg-[#1a1a1a] border border-white/10 px-5 py-2 rounded-full text-[10px] font-black uppercase whitespace-nowrap">English</button>
+        </div>
+
+        <div class="px-4 mb-2 border-l-4 border-red-600 ml-4"><h3 id="catTitle" class="text-xs font-black uppercase text-gray-300 italic">Latest Drops</h3></div>
+        <div id="mainGrid"></div>
+    </div>
+
+    <div id="page-profile" class="page-sec hidden pt-20 px-4">
+        <h2 class="text-2xl font-black uppercase mb-6 text-red-600">My Profile</h2>
+        <h3 class="text-xs font-black uppercase text-gray-500 mb-2">Watchlist</h3>
+        <div id="listGrid" class="mb-8 min-h-[50px] text-[10px] text-gray-600">Nothing saved yet.</div>
+        <h3 class="text-xs font-black uppercase text-gray-500 mb-2">History</h3>
+        <div id="histGrid" class="min-h-[50px] text-[10px] text-gray-600">No history.</div>
+    </div>
+
+    <div class="bottom-nav">
+        <div onclick="switchPage('home')" class="nav-item active" id="nav-home"><i class="fa fa-home-alt text-lg"></i>Home</div>
+        <div onclick="openM('searchM')" class="nav-item"><i class="fa fa-search text-lg"></i>Search</div>
+        <div onclick="openM('reqM')" class="nav-item"><i class="fa fa-plus-circle text-lg"></i>Request</div>
+        <div onclick="switchPage('profile')" class="nav-item" id="nav-profile"><i class="fa fa-user text-lg"></i>Profile</div>
+    </div>
+
+    <div id="streamM" class="fixed inset-0 z-[4000] hidden glass-modal flex flex-col justify-end animate-[slideUp_0.3s_ease-out]">
+        <style>@keyframes slideUp { from {transform:translateY(100%)} to {transform:translateY(0)} }</style>
+        <div class="bg-[#0a0a0a] h-[90vh] rounded-t-[30px] border-t border-white/10 relative flex flex-col overflow-hidden">
+            <button onclick="closeM('streamM')" class="absolute top-4 right-4 z-20 w-8 h-8 bg-black/50 rounded-full text-white flex items-center justify-center">&times;</button>
+            
+            <div class="relative h-64 shrink-0">
+                <img id="mPost" class="w-full h-full object-cover opacity-70">
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0a0a0a]"></div>
+                <div class="absolute bottom-4 left-6 right-6">
+                    <h1 id="mTitle" class="text-2xl font-black italic uppercase leading-none mb-2 drop-shadow-lg">Title</h1>
+                    <div class="flex gap-2 text-[9px] font-bold text-gray-300">
+                        <span class="bg-white/20 px-2 py-0.5 rounded">4K</span>
+                        <span class="bg-red-600 px-2 py-0.5 rounded text-white">IMDb 8.2</span>
+                        <span><i class="fa fa-eye text-red-500"></i> <span id="mViews">0</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-around py-3 border-b border-white/5">
+                <div onclick="save()" class="text-center cursor-pointer"><i class="fa fa-plus text-lg mb-1 block"></i><span class="text-[8px] font-bold text-gray-400">MY LIST</span></div>
+                <div onclick="share()" class="text-center cursor-pointer"><i class="fa fa-share-alt text-lg mb-1 block"></i><span class="text-[8px] font-bold text-gray-400">SHARE</span></div>
+                <div onclick="report()" class="text-center cursor-pointer"><i class="fa fa-bug text-lg mb-1 text-red-500 block"></i><span class="text-[8px] font-bold text-gray-400">REPORT</span></div>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1 pb-20">
+                <p id="mDesc" class="text-xs text-gray-400 mb-6 leading-relaxed">Story description unavailable.</p>
+                
+                <div class="bg-red-900/10 border border-red-500/20 p-3 rounded-lg mb-4 text-center">
+                    <p class="text-[10px] text-red-500 font-bold uppercase">⚡ 1-Click Play via PlayerJet</p>
+                </div>
+
+                <div id="movieBox" class="hidden grid grid-cols-2 gap-3 mb-6"></div>
+                <div id="seriesBox" class="hidden space-y-2 mb-6"></div>
+
+                <a href="https://play.google.com/store/apps/details?id=com.rs.playerjet" target="_blank" class="block w-full bg-white text-black py-4 rounded-xl font-black text-xs uppercase text-center tracking-widest"><i class="fab fa-google-play mr-2"></i> Get PlayerJet</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="searchM" class="fixed inset-0 z-[5000] hidden bg-black p-4"><div class="flex items-center gap-4 mb-6"><button onclick="closeM('searchM')" class="text-xl"><i class="fa fa-arrow-left"></i></button><input type="text" id="sInp" onkeyup="doSearch()" placeholder="Search..." class="flex-1 bg-[#1a1a1a] p-4 rounded-xl outline-none font-bold text-sm"></div><div id="searchGrid" class="grid grid-cols-3 gap-3"></div></div>
+    <div id="reqM" class="fixed inset-0 z-[5000] hidden flex items-center justify-center p-6 bg-black/98"><div class="w-full max-w-sm text-center"><h2 class="text-3xl font-black italic text-red-600 mb-6">REQUEST</h2><input type="text" id="rInp" placeholder="Movie Name..." class="w-full bg-[#111] p-4 rounded-xl border border-white/10 mb-6 outline-none text-center font-bold"><button onclick="sendR()" class="w-full bg-red-600 py-4 rounded-xl font-black uppercase">Submit</button><button onclick="closeM('reqM')" class="mt-6 text-gray-500 text-xs font-bold uppercase">Close</button></div></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, query, orderBy, doc, updateDoc, increment, addDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const app = initializeApp({ apiKey: "AIzaSyAWTbD-FW3YPEmhf4Ga4Jwd3qNw5x7s2_Q", projectId: "movies5uapp" });
+        const db = getFirestore(app);
+        let master = []; let curr = null;
+
+        window.onload = () => { setTimeout(()=>document.getElementById('splash').style.display='none', 2000); loadSaved(); };
+
+        // 1. SYSTEM LISTENER (Maintenance, Update, Popup, Notification)
+        onSnapshot(doc(db, "system", "config"), (s) => {
+            if(s.exists()) {
+                const d = s.data();
+                // Maintenance
+                document.getElementById('maintScreen').style.display = d.maintenance ? 'flex' : 'none';
+                
+                // Force Update
+                if(d.update && d.update.version !== CURRENT_VERSION) {
+                    document.getElementById('updateScreen').style.display = 'flex';
+                    document.getElementById('updateBtn').href = d.update.link;
+                }
+
+                // Popup (Show only if active)
+                if(d.popup && d.popup.active && !sessionStorage.getItem('popupShown')) {
+                    document.getElementById('popImg').src = d.popup.img;
+                    document.getElementById('popLink').href = d.popup.link;
+                    document.getElementById('customPopup').style.display = 'flex';
+                    sessionStorage.setItem('popupShown', 'true'); // Show once per session
+                }
+            }
+        });
+
+        // Live Notification
+        onSnapshot(doc(db, "system", "notify"), (s) => {
+            if(s.exists()) {
+                const d = s.data();
+                // Simple timestamp check to avoid showing old notifs on reload (basic logic)
+                if(Date.now() - d.time < 60000) { 
+                    document.getElementById('notifMsg').innerText = d.msg;
+                    const t = document.getElementById('liveToast');
+                    t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 5000);
+                }
+            }
+        });
+
+        // 2. DATA LOAD
+        onSnapshot(query(collection(db, "movies_pro"), orderBy("time", "desc")), (snap) => {
+            master = snap.docs.map(d => ({id: d.id, ...d.data()}));
+            renderSlider(); renderGrid(master);
+        });
+
+        function renderGrid(data, gridId='mainGrid') {
+            document.getElementById(gridId).innerHTML = data.map(m => `
+                <div class="movie-card" onclick="openS('${m.id}')">
+                    <img src="${m.poster}" class="w-full h-full object-cover" loading="lazy">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black p-2 flex items-end"><h4 class="text-[9px] font-black uppercase truncate text-white w-full">${m.title}</h4></div>
+                </div>`).join('');
+        }
+
+        function renderSlider() {
+            // Only show items where slider=true
+            const sliderItems = master.filter(m => m.slider === true).slice(0, 5);
+            // If no slider items marked, fall back to top 5
+            const items = sliderItems.length > 0 ? sliderItems : master.slice(0, 5);
+            
+            document.getElementById('heroBox').innerHTML = items.map((m, i) => `
+                <div class="slide ${i===0?'active':''}" style="background-image: url('${m.poster}')">
+                    <div class="absolute bottom-10 left-6">
+                        <span class="bg-red-600 text-white text-[9px] px-2 py-1 rounded font-bold uppercase mb-2 inline-block">Featured</span>
+                        <h2 class="text-3xl font-black italic uppercase leading-none mb-3 drop-shadow-md">${m.title}</h2>
+                        <button onclick="openS('${m.id}')" class="bg-white text-black px-6 py-2 rounded-full text-[10px] font-black uppercase">Watch Now</button>
+                    </div>
+                </div>`).join('');
+            
+            let c=0; 
+            setInterval(()=>{ 
+                if(items.length===0) return;
+                const slides = document.querySelectorAll('.slide');
+                slides[c].classList.remove('active'); 
+                c=(c+1)%slides.length; 
+                slides[c].classList.add('active'); 
+            }, 5000);
+        }
+
+        // 3. PLAYER & ACTIONS
+        window.openS = async (id) => {
+            const m = master.find(x => x.id === id);
+            curr = m; addToHistory(m);
+
+            document.getElementById('mTitle').innerText = m.title;
+            document.getElementById('mPost').src = m.poster;
+            document.getElementById('mViews').innerText = (m.views || 0) + 1;
+            document.getElementById('mDesc').innerText = m.desc || "Plot detail unavailable.";
+            
+            const lb = document.getElementById('movieBox'); const eb = document.getElementById('seriesBox');
+            if(m.type === "Movie") {
+                lb.classList.remove('hidden'); eb.classList.add('hidden'); lb.innerHTML = "";
+                ['q480','q720','q1080'].forEach(k => {
+                    if(m.links[k]) lb.innerHTML += `<button onclick="play('${m.links[k]}','${m.title}')" class="bg-[#222] border border-white/10 p-3 rounded-xl text-[10px] font-black hover:bg-red-600 transition-all uppercase">${k.replace('q','')+'p'}</button>`;
+                });
+            } else {
+                eb.classList.remove('hidden'); lb.classList.add('hidden');
+                eb.innerHTML = m.episodes.map(ep => `<div class="bg-[#222] p-3 rounded-xl flex justify-between items-center"><span class="text-[10px] font-bold text-gray-300">${ep.name}</span><button onclick="play('${ep.l7 || ep.l1}','${m.title} ${ep.name}')" class="bg-red-600 px-4 py-2 rounded-lg text-[9px] font-black uppercase">Play</button></div>`).join('');
+            }
+            openM('streamM'); await updateDoc(doc(db, "movies_pro", id), { views: increment(1) });
+        };
+
+        // 🔥 HOBWEB FIX
+        window.play = (url, title) => {
+            const u = url.trim();
+            if (/Android/i.test(navigator.userAgent)) {
+                const intent = `intent:${u}#Intent;package=com.rs.playerjet;S.title=${encodeURIComponent(title)};S.browser_fallback_url=${encodeURIComponent(u)};end`;
+                window.location.href = intent;
+            } else { window.open(u, "_blank"); }
+        };
+
+        // Saved List
+        window.save = () => {
+            let l = JSON.parse(localStorage.getItem('myList')) || [];
+            if(!l.some(x=>x.id===curr.id)) { l.push(curr); localStorage.setItem('myList', JSON.stringify(l)); loadSaved(); alert('Saved'); }
+        };
+        function addToHistory(m) {
+            let h = JSON.parse(localStorage.getItem('myHist')) || [];
+            h = h.filter(x=>x.id!==m.id); h.unshift(m); if(h.length>15) h.pop();
+            localStorage.setItem('myHist', JSON.stringify(h)); loadSaved();
+        }
+        function loadSaved() {
+            const l = JSON.parse(localStorage.getItem('myList')) || [];
+            const h = JSON.parse(localStorage.getItem('myHist')) || [];
+            if(l.length) renderGrid(l, 'listGrid');
+            if(h.length) renderGrid(h, 'histGrid');
+        }
+
+        // Utils
+        window.doSearch = () => renderGrid(master.filter(x => x.title.toLowerCase().includes(document.getElementById('sInp').value.toLowerCase())), 'searchGrid');
+        window.filterCat = (c) => { document.getElementById('catTitle').innerText = c; renderGrid(c==='All'?master:master.filter(x=>x.category===c)); };
+        window.sendR = async () => { if(document.getElementById('rInp').value) { await addDoc(collection(db, "requests"), { name: document.getElementById('rInp').value, time: Date.now() }); alert("Sent!"); closeM('reqM'); } };
+        window.report = async () => { await addDoc(collection(db, "reports"), { title: curr.title, time: Date.now() }); alert("Reported!"); };
+        window.share = () => { if(navigator.share) navigator.share({title: curr.title, url: window.location.href}); else alert('Link copied'); };
+        
+        window.switchPage = (p) => {
+            document.querySelectorAll('.page-sec').forEach(x=>x.classList.add('hidden')); document.getElementById('page-'+p).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active')); document.getElementById('nav-'+p).classList.add('active'); window.scrollTo(0,0);
+        };
+        window.openM = (id) => document.getElementById(id).classList.remove('hidden');
+        window.closeM = (id) => document.getElementById(id).classList.add('hidden');
+        window.closePopup = () => document.getElementById('customPopup').style.display = 'none';
+    </script>
+</body>
+</html>

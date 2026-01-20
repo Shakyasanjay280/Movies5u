@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghost Admin V100 - Universe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+        body { background: #050505; color: #fff; font-family: 'Outfit', sans-serif; overflow: hidden; }
+        
+        /* Sidebar & Layout */
+        .sidebar { background: #0a0a0a; border-right: 1px solid #222; width: 260px; height: 100vh; position: fixed; z-index: 50; }
+        .side-link { padding: 14px 20px; border-radius: 10px; margin-bottom: 5px; display: flex; align-items: center; cursor: pointer; transition: 0.3s; color: #777; font-weight: 700; font-size: 13px; letter-spacing: 0.5px; }
+        .side-link:hover, .side-link.active { background: linear-gradient(90deg, #e50914 0%, #b20710 100%); color: #fff; box-shadow: 0 5px 15px rgba(229, 9, 20, 0.3); }
+        .main-view { margin-left: 260px; padding: 40px; background: #0f0f0f; height: 100vh; overflow-y: auto; }
+        
+        /* Cards & Inputs */
+        .card { background: #141414; border: 1px solid #222; border-radius: 16px; padding: 25px; margin-bottom: 20px; }
+        .input-ott { width: 100%; background: #1a1a1a; border: 1px solid #333; padding: 12px 16px; border-radius: 8px; color: #fff; outline: none; transition: 0.3s; margin-bottom: 12px; }
+        .input-ott:focus { border-color: #e50914; background: #222; }
+        
+        /* Login Lock */
+        #authScreen { position: fixed; inset: 0; background: #000; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+<div id="authScreen">
+    <div class="text-center">
+        <h1 class="text-4xl font-black text-red-600 mb-2 italic">GHOST ADMIN</h1>
+        <p class="text-gray-500 text-xs uppercase tracking-[5px] mb-8">Restricted Area</p>
+        <input type="password" id="adminPass" placeholder="Enter PIN (1234)" class="bg-[#111] border border-[#333] p-3 rounded-lg text-center outline-none w-64 text-white">
+        <button onclick="checkPass()" class="block w-full bg-red-600 mt-4 py-3 rounded-lg font-bold uppercase">Unlock</button>
+    </div>
+</div>
+
+<div class="sidebar p-6">
+    <h1 class="text-2xl font-black text-white mb-10 italic">GHOST <span class="text-red-600">V100</span></h1>
+    <nav>
+        <div onclick="showTab('dash')" class="side-link active" id="l-dash"><i class="fa fa-th-large w-6"></i> DASHBOARD</div>
+        <div onclick="showTab('upload')" class="side-link" id="l-upload"><i class="fa fa-cloud-upload-alt w-6"></i> UPLOAD & EDIT</div>
+        <div onclick="showTab('lib')" class="side-link" id="l-lib"><i class="fa fa-list w-6"></i> LIBRARY</div>
+        <div onclick="showTab('app')" class="side-link" id="l-app"><i class="fa fa-mobile-alt w-6"></i> APP CONTROL</div>
+        <div onclick="showTab('notif')" class="side-link" id="l-notif"><i class="fa fa-bell w-6"></i> NOTIFICATIONS</div>
+        <div onclick="showTab('req')" class="side-link" id="l-req"><i class="fa fa-envelope w-6"></i> REPORTS</div>
+    </nav>
+</div>
+
+<div class="main-view hidden" id="mainLayout">
+    
+    <div id="tab-dash" class="tab-page">
+        <h2 class="text-3xl font-black mb-6">Overview</h2>
+        <div class="grid grid-cols-4 gap-6 mb-8">
+            <div class="card text-center"><h3 class="text-gray-500 text-xs font-bold uppercase">Movies Added</h3><h1 id="stM" class="text-4xl font-black text-red-600 mt-2">0</h1></div>
+            <div class="card text-center"><h3 class="text-gray-500 text-xs font-bold uppercase">Total Views</h3><h1 id="stV" class="text-4xl font-black text-blue-500 mt-2">0</h1></div>
+            <div class="card text-center"><h3 class="text-gray-500 text-xs font-bold uppercase">Reports</h3><h1 id="stR" class="text-4xl font-black text-orange-500 mt-2">0</h1></div>
+            <div class="card text-center flex flex-col items-center justify-center"><div class="w-3 h-3 bg-green-500 rounded-full animate-ping mb-2"></div><span class="text-green-500 font-bold text-xs uppercase">System Live</span></div>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-6">
+             <div class="card">
+                <h3 class="font-bold border-b border-[#333] pb-4 mb-4 text-red-500">QUICK ACTIONS</h3>
+                <button onclick="showTab('app')" class="w-full bg-[#222] text-left p-4 rounded-lg mb-2 hover:bg-[#333] transition"><i class="fa fa-ban text-red-500 mr-2"></i> Lock App (Maintenance)</button>
+                <button onclick="showTab('notif')" class="w-full bg-[#222] text-left p-4 rounded-lg hover:bg-[#333] transition"><i class="fa fa-paper-plane text-blue-500 mr-2"></i> Send Alert</button>
+             </div>
+        </div>
+    </div>
+
+    <div id="tab-upload" class="tab-page hidden">
+        <div class="card">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-black uppercase text-red-600">Content Engine</h2>
+                <button onclick="resetForm()" class="text-xs bg-gray-700 px-3 py-1 rounded">RESET</button>
+            </div>
+            <input type="hidden" id="editId">
+            
+            <div class="grid grid-cols-2 gap-6">
+                <div>
+                    <label class="text-[10px] text-gray-400 uppercase font-bold">Title</label>
+                    <input type="text" id="mT" placeholder="Ex: Jawan" class="input-ott">
+                </div>
+                <div>
+                    <label class="text-[10px] text-gray-400 uppercase font-bold">Poster URL</label>
+                    <input type="text" id="mP" placeholder="https://..." class="input-ott">
+                </div>
+            </div>
+
+            <label class="text-[10px] text-gray-400 uppercase font-bold">Description / Story</label>
+            <textarea id="mDesc" class="input-ott h-24" placeholder="Enter movie plot..."></textarea>
+
+            <div class="grid grid-cols-4 gap-4 mb-4">
+                <div>
+                    <label class="text-[10px] text-gray-400 uppercase font-bold">Category</label>
+                    <select id="mC" class="input-ott"><option>Action</option><option>South Hindi</option><option>Hollywood</option><option>Web Series</option><option>Horror</option><option>Comedy</option><option>Sci-Fi</option></select>
+                </div>
+                <div>
+                    <label class="text-[10px] text-gray-400 uppercase font-bold">Year</label>
+                    <input type="text" id="mY" placeholder="2024" class="input-ott">
+                </div>
+                <div>
+                    <label class="text-[10px] text-gray-400 uppercase font-bold">Type</label>
+                    <select id="mType" onchange="toggleType(this.value)" class="input-ott"><option value="Movie">Movie</option><option value="Series">Series</option></select>
+                </div>
+                <div class="flex items-center gap-2 bg-[#1a1a1a] rounded-lg px-4 border border-[#333] h-[50px] mt-6">
+                    <input type="checkbox" id="mSlider" class="accent-red-600 w-5 h-5">
+                    <span class="text-xs font-bold uppercase">Show in Slider?</span>
+                </div>
+            </div>
+
+            <div id="movieSec" class="grid grid-cols-3 gap-4 mb-6">
+                <input type="text" id="q4" placeholder="480p Link" class="input-ott">
+                <input type="text" id="q7" placeholder="720p Link" class="input-ott">
+                <input type="text" id="q1" placeholder="1080p Link" class="input-ott">
+            </div>
+
+            <div id="seriesSec" class="hidden mb-6 border-t border-[#333] pt-4">
+                <div class="flex justify-between mb-4">
+                    <h4 class="font-bold text-sm">EPISODES MANAGER</h4>
+                    <button onclick="addEp()" class="bg-blue-600 px-3 py-1 rounded text-xs font-bold">+ ADD EPISODE</button>
+                </div>
+                <div id="epBox" class="max-h-60 overflow-y-auto pr-2 space-y-2"></div>
+            </div>
+
+            <button onclick="saveAll()" class="w-full bg-gradient-to-r from-red-600 to-red-800 py-4 rounded-xl font-black uppercase tracking-widest hover:scale-[1.01] transition shadow-lg shadow-red-900/40">PUBLISH TO APP</button>
+        </div>
+    </div>
+
+    <div id="tab-lib" class="tab-page hidden">
+        <input type="text" id="libSearch" onkeyup="searchLib()" placeholder="Search content..." class="input-ott mb-6">
+        <div class="card p-0 overflow-hidden">
+            <table class="w-full text-left text-sm text-gray-400">
+                <thead class="bg-[#1a1a1a] text-[10px] uppercase font-bold text-gray-500">
+                    <tr><th class="p-4">Cover</th><th class="p-4">Title</th><th class="p-4">Type</th><th class="p-4 text-center">Views</th><th class="p-4 text-right">Actions</th></tr>
+                </thead>
+                <tbody id="libBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-app" class="tab-page hidden">
+        <h2 class="text-2xl font-black mb-6 uppercase">App Control Center</h2>
+        
+        <div class="grid grid-cols-2 gap-6">
+            <div class="card text-center p-10 border-red-900/30">
+                <i class="fa fa-power-off text-5xl text-red-600 mb-4"></i>
+                <h3 class="text-xl font-bold mb-2">MAINTENANCE MODE</h3>
+                <p class="text-xs text-gray-500 mb-6">Switch ON to lock the app for all users instantly.</p>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="mSwitch" onchange="upSys()" class="sr-only peer">
+                    <div class="w-14 h-7 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-red-600"></div>
+                </label>
+            </div>
+
+            <div class="card">
+                <h3 class="font-bold border-b border-[#333] pb-2 mb-4">STARTUP POPUP / AD</h3>
+                <div class="mb-2">
+                    <label class="text-[10px] font-bold text-gray-500">Popup Image URL</label>
+                    <input type="text" id="pImg" class="input-ott h-8 text-xs">
+                </div>
+                <div class="mb-2">
+                    <label class="text-[10px] font-bold text-gray-500">Action Link (Telegram/Web)</label>
+                    <input type="text" id="pLink" class="input-ott h-8 text-xs">
+                </div>
+                <div class="flex items-center gap-2 mb-4">
+                    <input type="checkbox" id="pActive" class="accent-blue-500">
+                    <span class="text-xs">Show Popup?</span>
+                </div>
+                <button onclick="upSys()" class="w-full bg-blue-600 py-2 rounded font-bold text-xs">UPDATE POPUP</button>
+            </div>
+
+            <div class="card col-span-2">
+                <h3 class="font-bold border-b border-[#333] pb-2 mb-4">FORCE UPDATE SYSTEM</h3>
+                <div class="flex gap-4">
+                    <input type="text" id="uVer" placeholder="Current Version (e.g. 1.0)" class="input-ott">
+                    <input type="text" id="uLink" placeholder="New App Link" class="input-ott">
+                </div>
+                <button onclick="upSys()" class="w-full bg-green-600 py-3 rounded font-bold text-xs uppercase">PUSH UPDATE ALERT</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-notif" class="tab-page hidden">
+        <div class="card">
+            <h2 class="text-xl font-black mb-4">SEND LIVE ALERT</h2>
+            <p class="text-xs text-gray-500 mb-6">This message will appear on top of the user's screen instantly.</p>
+            <input type="text" id="nMsg" placeholder="Type message here (e.g. New Movie Added!)" class="input-ott h-16 text-lg">
+            <button onclick="sendNotif()" class="bg-red-600 px-8 py-3 rounded-lg font-bold uppercase"><i class="fa fa-paper-plane mr-2"></i> SEND NOW</button>
+        </div>
+    </div>
+
+    <div id="tab-req" class="tab-page hidden">
+        <div class="grid grid-cols-2 gap-6">
+            <div class="card"><h3 class="font-bold mb-4 text-red-500">BROKEN LINKS</h3><div id="repList" class="space-y-2"></div></div>
+            <div class="card"><h3 class="font-bold mb-4 text-blue-500">REQUESTS</h3><div id="reqList" class="space-y-2"></div></div>
+        </div>
+    </div>
+
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, setDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const app = initializeApp({ apiKey: "AIzaSyAWTbD-FW3YPEmhf4Ga4Jwd3qNw5x7s2_Q", projectId: "movies5uapp" });
+    const db = getFirestore(app);
+
+    // 🔒 SECURITY
+    window.checkPass = () => {
+        if(document.getElementById('adminPass').value === "1234") {
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('mainLayout').classList.remove('hidden');
+        } else { alert("Wrong PIN!"); }
+    };
+
+    // TABS
+    window.showTab = (id) => {
+        document.querySelectorAll('.tab-page').forEach(p => p.classList.add('hidden'));
+        document.querySelectorAll('.side-link').forEach(l => l.classList.remove('active'));
+        document.getElementById('tab-'+id).classList.remove('hidden');
+        document.getElementById('l-'+id).classList.add('active');
+    };
+
+    // UPLOAD LOGIC
+    let epC = 0;
+    window.toggleType = (v) => { 
+        document.getElementById('movieSec').classList.toggle('hidden', v==='Series'); 
+        document.getElementById('seriesSec').classList.toggle('hidden', v==='Movie'); 
+        if(v==='Series' && epC===0) addEp(); 
+    };
+    
+    window.addEp = () => {
+        if(epC>=40) return; epC++;
+        const d=document.createElement('div'); d.className="grid grid-cols-4 gap-2 mb-2"; 
+        d.innerHTML=`<input type="text" placeholder="Ep ${epC}" class="input-ott e-n text-xs"><input type="text" placeholder="480p" class="input-ott e-4 text-xs"><input type="text" placeholder="720p" class="input-ott e-7 text-xs"><input type="text" placeholder="1080p" class="input-ott e-1 text-xs">`; 
+        document.getElementById('epBox').appendChild(d);
+    };
+
+    window.saveAll = async () => {
+        const id = document.getElementById('editId').value;
+        const type = document.getElementById('mType').value;
+        const eps = [];
+        if(type==='Series') document.querySelectorAll('#epBox div').forEach(r => eps.push({name: r.querySelector('.e-n').value, l4: r.querySelector('.e-4').value, l7: r.querySelector('.e-7').value, l1: r.querySelector('.e-1').value}));
+        
+        const data = {
+            title: document.getElementById('mT').value, 
+            poster: document.getElementById('mP').value, 
+            desc: document.getElementById('mDesc').value,
+            category: document.getElementById('mC').value, 
+            year: document.getElementById('mY').value, 
+            lang: document.getElementById('mL').value, 
+            type, episodes: eps, 
+            links: { q480: document.getElementById('q4').value, q720: document.getElementById('q7').value, q1080: document.getElementById('q1').value },
+            slider: document.getElementById('mSlider').checked,
+            time: Date.now()
+        };
+
+        try {
+            if(id) await updateDoc(doc(db, "movies_pro", id), data);
+            else { data.views=0; await addDoc(collection(db, "movies_pro"), data); }
+            alert('Published Successfully!'); location.reload();
+        } catch(e) { alert(e.message); }
+    };
+
+    // LIBRARY & EDIT
+    onSnapshot(query(collection(db, "movies_pro"), orderBy("time", "desc")), (s) => {
+        const b = document.getElementById('libBody'); b.innerHTML = ""; let v=0;
+        s.forEach(d => { 
+            const m=d.data(); v+=(m.views||0); 
+            b.innerHTML += `<tr class="border-b border-[#222] hover:bg-[#151515]"><td class="p-3"><img src="${m.poster}" class="w-8 rounded"></td><td class="p-3 font-bold text-gray-300">${m.title} ${m.slider?'<span class="text-[9px] bg-red-600 text-white px-1 rounded ml-1">SLIDER</span>':''}</td><td class="p-3 text-xs">${m.type}</td><td class="p-3 text-center text-xs">${m.views||0}</td><td class="p-3 text-right"><button onclick="edit('${d.id}')" class="text-blue-500 mr-3"><i class="fa fa-edit"></i></button><button onclick="del('${d.id}')" class="text-red-500"><i class="fa fa-trash"></i></button></td></tr>`; 
+        });
+        document.getElementById('stM').innerText=s.size; document.getElementById('stV').innerText=v;
+    });
+
+    window.edit = (id) => { 
+        onSnapshot(doc(db, "movies_pro", id), (d) => { 
+            const m=d.data(); document.getElementById('editId').value=id; 
+            document.getElementById('mT').value=m.title; document.getElementById('mP').value=m.poster; document.getElementById('mDesc').value=m.desc||""; 
+            document.getElementById('mC').value=m.category; document.getElementById('mType').value=m.type; toggleType(m.type); 
+            document.getElementById('mSlider').checked=m.slider; 
+            document.getElementById('q4').value=m.links.q480; document.getElementById('q7').value=m.links.q720; document.getElementById('q1').value=m.links.q1080; 
+            showTab('upload'); 
+        }); 
+    };
+
+    window.del = async (id) => { if(confirm("Permanently Delete?")) await deleteDoc(doc(db, "movies_pro", id)); };
+    window.searchLib = () => { const v = document.getElementById('libSearch').value.toLowerCase(); document.querySelectorAll('#libBody tr').forEach(r => r.style.display = r.innerText.toLowerCase().includes(v) ? '' : 'none'); };
+    window.resetForm = () => location.reload();
+
+    // SYSTEM CONTROL (Popup, Maint, Update)
+    window.upSys = async () => {
+        await setDoc(doc(db, "system", "config"), {
+            maintenance: document.getElementById('mSwitch').checked,
+            popup: {
+                active: document.getElementById('pActive').checked,
+                img: document.getElementById('pImg').value,
+                link: document.getElementById('pLink').value
+            },
+            update: {
+                version: document.getElementById('uVer').value,
+                link: document.getElementById('uLink').value
+            }
+        });
+        alert("System Config Updated!");
+    };
+
+    // Load System Config
+    onSnapshot(doc(db, "system", "config"), (s) => {
+        if(s.exists()) {
+            const d = s.data();
+            document.getElementById('mSwitch').checked = d.maintenance;
+            if(d.popup) {
+                document.getElementById('pActive').checked = d.popup.active;
+                document.getElementById('pImg').value = d.popup.img;
+                document.getElementById('pLink').value = d.popup.link;
+            }
+            if(d.update) {
+                document.getElementById('uVer').value = d.update.version;
+                document.getElementById('uLink').value = d.update.link;
+            }
+        }
+    });
+
+    // NOTIFICATIONS
+    window.sendNotif = async () => {
+        const msg = document.getElementById('nMsg').value;
+        if(msg) { await setDoc(doc(db, "system", "notify"), { msg: msg, time: Date.now() }); alert("Notification Sent!"); }
+    };
+
+    // REPORTS & REQUESTS
+    onSnapshot(collection(db, "reports"), (s) => { document.getElementById('repList').innerHTML = s.docs.map(d=>`<div class="bg-[#222] p-3 rounded flex justify-between text-xs items-center"><span>${d.data().title}</span><button onclick="deleteDoc(doc(db,'reports','${d.id}'))" class="text-red-500 font-bold">FIXED</button></div>`).join(''); document.getElementById('stR').innerText=s.size; });
+    onSnapshot(collection(db, "requests"), (s) => { document.getElementById('reqList').innerHTML = s.docs.map(d=>`<div class="bg-[#222] p-3 rounded flex justify-between text-xs items-center"><span>${d.data().name}</span><button onclick="deleteDoc(doc(db,'requests','${d.id}'))" class="text-blue-500 font-bold">ADDED</button></div>`).join(''); });
+
+    window.deleteDoc = deleteDoc; window.doc = doc; window.db = db;
+</script>
+</body>
+</html>
